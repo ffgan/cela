@@ -17,7 +17,7 @@ still matches the current baseline.
 
 - Search overlay opens from the header and closes on outside click or `Escape`.
 - Search page loads the search index and renders result cards for a query.
-- Theme toggle switches between light and dark and persists in local storage.
+- Theme toggle switches between light and dark and persists that choice. With no saved choice, the scheme follows the device light/dark setting. A real device accent recolours the Material 3 palette.
 - Home page collapsible lists open and close without layout breakage.
 - Homepage and archive lists show the first page immediately, with no entrance fade before the list settles.
 - Code block copy buttons still appear and copy content.

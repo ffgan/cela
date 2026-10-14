@@ -16,36 +16,36 @@
   {% if default_theme == "dark" -%}
   html {
     color-scheme: dark;
-    background-color: #121318;
+    background-color: var(--theme-bg, #121318);
   }
   html[data-scheme="light"] {
     color-scheme: light;
-    background-color: #f9f9ff;
+    background-color: var(--theme-bg, #f9f9ff);
   }
   {% elif default_theme == "light" -%}
   html {
     color-scheme: light;
-    background-color: #f9f9ff;
+    background-color: var(--theme-bg, #f9f9ff);
   }
   html[data-scheme="dark"] {
     color-scheme: dark;
-    background-color: #121318;
+    background-color: var(--theme-bg, #121318);
   }
   {% else -%}
-  html { background-color: #f9f9ff; }
+  html { background-color: var(--theme-bg, #f9f9ff); }
   @media (prefers-color-scheme: dark) {
     html:not([data-scheme="light"]) {
       color-scheme: dark;
-      background-color: #121318;
+      background-color: var(--theme-bg, #121318);
     }
   }
   html[data-scheme="dark"] {
     color-scheme: dark;
-    background-color: #121318;
+    background-color: var(--theme-bg, #121318);
   }
   html[data-scheme="light"] {
     color-scheme: light;
-    background-color: #f9f9ff;
+    background-color: var(--theme-bg, #f9f9ff);
   }
   {% endif -%}
   /* Mobile header must not depend on the js class. Cloudflare Rocket

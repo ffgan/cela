@@ -1,8 +1,9 @@
-<script>
+<script data-cfasync="false">
 /* Generated from scripts/. Edit the TypeScript source and run npm run build:js. */
 "use strict";
 (() => {
   // scripts/lib/scheme.ts
+  var EXPLICIT_SCHEME_KEY = "pref-scheme-choice";
   function normalizeScheme(value) {
     if (!value) {
       return null;
@@ -15,29 +16,32 @@
     }
     return null;
   }
-
-  // scripts/inline/early-theme.ts
-  function rememberChoice() {
-    return document.documentElement.dataset.rememberChoice === "true";
-  }
-  function configuredDefault() {
-    const value = document.documentElement.dataset.defaultTheme ?? "";
+  function configuredDefault(value) {
     if (value === "dark" || value === "light") {
       return value;
     }
     return null;
   }
+  function readExplicitScheme() {
+    try {
+      return normalizeScheme(localStorage.getItem(EXPLICIT_SCHEME_KEY));
+    } catch {
+      return null;
+    }
+  }
+
+  // scripts/inline/early-theme.ts
+  function rememberChoice() {
+    return document.documentElement.dataset.rememberChoice === "true";
+  }
   function resolveScheme() {
     if (rememberChoice()) {
-      try {
-        const stored = normalizeScheme(localStorage.getItem("pref-scheme"));
-        if (stored) {
-          return stored;
-        }
-      } catch {
+      const stored = readExplicitScheme();
+      if (stored) {
+        return stored;
       }
     }
-    const fallback = configuredDefault();
+    const fallback = configuredDefault(document.documentElement.dataset.defaultTheme);
     if (fallback) {
       return fallback;
     }
@@ -53,12 +57,6 @@
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
     if (colorSchemeMeta) {
       colorSchemeMeta.setAttribute("content", scheme);
-    }
-    if (rememberChoice()) {
-      try {
-        localStorage.setItem("pref-scheme", scheme);
-      } catch {
-      }
     }
   }
   applyEarlyTheme();

@@ -17,6 +17,7 @@ If you like it, please give it a 🌟 on GitHub. Thanks!
 ## Theme Features
 
 + [x] Material Design 3 light/dark theme
++ [x] Material 3 dynamic color from the device accent, with automatic light/dark when the accent is unavailable
 + [x] Light/Dark mode toggle
 + [x] Math rendering (KaTeX, opt-in per page)
 + [x] Blog RSS feeds

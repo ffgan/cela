@@ -1,30 +1,18 @@
-import { normalizeScheme, type Scheme } from "../lib/scheme";
+import { configuredDefault, readExplicitScheme, type Scheme } from "../lib/scheme";
 
 function rememberChoice(): boolean {
   return document.documentElement.dataset.rememberChoice === "true";
 }
 
-function configuredDefault(): Scheme | null {
-  const value = document.documentElement.dataset.defaultTheme ?? "";
-  if (value === "dark" || value === "light") {
-    return value;
-  }
-  return null;
-}
-
 function resolveScheme(): Scheme {
   if (rememberChoice()) {
-    try {
-      const stored = normalizeScheme(localStorage.getItem("pref-scheme"));
-      if (stored) {
-        return stored;
-      }
-    } catch {
-      // Private mode can reject localStorage.
+    const stored = readExplicitScheme();
+    if (stored) {
+      return stored;
     }
   }
 
-  const fallback = configuredDefault();
+  const fallback = configuredDefault(document.documentElement.dataset.defaultTheme);
   if (fallback) {
     return fallback;
   }
@@ -42,14 +30,6 @@ function applyEarlyTheme(): void {
   const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
   if (colorSchemeMeta) {
     colorSchemeMeta.setAttribute("content", scheme);
-  }
-
-  if (rememberChoice()) {
-    try {
-      localStorage.setItem("pref-scheme", scheme);
-    } catch {
-      // Ignore storage failures.
-    }
   }
 }
 

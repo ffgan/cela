@@ -1,5 +1,43 @@
 import { onReady } from "./lib/dom";
-import { normalizeScheme, type Scheme } from "./lib/scheme";
+import {
+  configuredDefault,
+  normalizeScheme,
+  readExplicitScheme,
+  writeExplicitScheme,
+  type Scheme,
+} from "./lib/scheme";
+
+type DynamicColorApi = {
+  apply: (scheme: Scheme) => boolean;
+};
+
+function dynamicColorApi(): DynamicColorApi | null {
+  const host = globalThis as typeof globalThis & { celaDynamic?: DynamicColorApi };
+  const api = host.celaDynamic;
+  if (!api || typeof api.apply !== "function") {
+    return null;
+  }
+  return api;
+}
+
+function currentScheme(): Scheme {
+  return normalizeScheme(document.documentElement.getAttribute("data-scheme")) ?? "light";
+}
+
+function rememberChoice(): boolean {
+  return document.body.dataset.rememberChoice === "true";
+}
+
+function watchMedia(query: MediaQueryList, listener: () => void): void {
+  if (typeof query.addEventListener === "function") {
+    query.addEventListener("change", listener);
+    return;
+  }
+  const legacy = query as MediaQueryList & {
+    addListener?: (listener: () => void) => void;
+  };
+  legacy.addListener?.(listener);
+}
 
 function initMenuScrollPersistence(): void {
   const menu = document.getElementById("menu");
@@ -206,7 +244,32 @@ function initTopLink(): void {
   window.addEventListener("scroll", syncTopLink, { passive: true });
 }
 
-function initThemeToggle(): void {
+function initSystemScheme(): void {
+  let schemeLocked = rememberChoice() && readExplicitScheme() !== null;
+  const colorQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const contrastQuery = window.matchMedia("(prefers-contrast: more)");
+
+  const followDevice = (): void => {
+    const pinned = configuredDefault(document.documentElement.dataset.defaultTheme);
+    if (!schemeLocked && !pinned) {
+      const next: Scheme = colorQuery.matches ? "dark" : "light";
+      if (currentScheme() !== next) {
+        applyScheme(next);
+        return;
+      }
+    }
+    dynamicColorApi()?.apply(currentScheme());
+    syncThemeColor();
+  };
+
+  watchMedia(colorQuery, followDevice);
+  watchMedia(contrastQuery, followDevice);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      followDevice();
+    }
+  });
+
   if (document.body.dataset.showThemeToggle !== "true") {
     return;
   }
@@ -216,9 +279,9 @@ function initThemeToggle(): void {
   }
 
   toggle.addEventListener("click", () => {
-    const current = normalizeScheme(document.documentElement.getAttribute("data-scheme")) || "light";
-    const next: Scheme = current === "light" ? "dark" : "light";
-    applyScheme(next);
+    const next: Scheme = currentScheme() === "light" ? "dark" : "light";
+    schemeLocked = true;
+    applyScheme(next, true);
   });
 }
 
@@ -321,7 +384,7 @@ function initCodeCopyButtons(): void {
   });
 }
 
-function applyScheme(scheme: string): void {
+function applyScheme(scheme: string, explicit = false): void {
   const normalized = normalizeScheme(scheme) || "light";
   document.documentElement.setAttribute("data-scheme", normalized);
   const isDark = normalized === "dark";
@@ -331,9 +394,10 @@ function applyScheme(scheme: string): void {
   if (colorSchemeMeta) {
     colorSchemeMeta.setAttribute("content", normalized);
   }
-  if (document.body.dataset.rememberChoice === "true") {
-    localStorage.setItem("pref-scheme", normalized);
+  if (explicit && rememberChoice()) {
+    writeExplicitScheme(normalized);
   }
+  dynamicColorApi()?.apply(normalized);
   syncThemeColor();
 }
 
@@ -357,7 +421,7 @@ onReady(() => {
   initSmoothAnchors();
   initAppBarScroll();
   initTopLink();
-  initThemeToggle();
+  initSystemScheme();
   initCodeCopyButtons();
   syncThemeColor();
 });

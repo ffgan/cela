@@ -1,5 +1,6 @@
-/* Material 3 Expressive — light & dark only.
-   Seed: blue (#0B57D0). Legacy scheme names migrate in JS.
+/* Material 3 Expressive — light, dark, and device dynamic color.
+   Static seed: blue (#0B57D0). A real device accent replaces these custom
+   properties from dynamic-color.js. Legacy scheme names migrate in JS.
    Motion curves are the expressive springs (spatial for movement, effects for
    color and opacity), with a cubic-bezier fallback where linear() is unsupported. */
 
@@ -113,6 +114,7 @@ html[lang^="zh"] {
 }
 
 /* ─── Light ─────────────────────────────────────────────────────────────────── */
+:root,
 [data-scheme="light"] {
   color-scheme: light;
   --shadow-rgb: 25 28 33;
@@ -230,6 +232,67 @@ html[data-scheme="dark"] {
   --accent-soft: rgb(168 199 250 / 0.16);
   --focus-ring: rgb(168 199 250 / 0.28);
   --overlay-backdrop: var(--md-scrim);
+}
+
+/* No-JS and first paint follow the device when the page has not pinned light. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-scheme="light"]) {
+    color-scheme: dark;
+    --shadow-rgb: 0 0 0;
+
+    --md-primary: #a8c7fa;
+    --md-on-primary: #062e6f;
+    --md-primary-container: #0842a0;
+    --md-on-primary-container: #d3e3fd;
+    --md-secondary: #bcc7db;
+    --md-on-secondary: #263141;
+    --md-secondary-container: #3c4758;
+    --md-on-secondary-container: #d8e3f8;
+    --md-tertiary: #d8bde3;
+    --md-on-tertiary: #3c2947;
+    --md-tertiary-container: #533f5e;
+    --md-on-tertiary-container: #f5d9ff;
+
+    --md-error: #ffb4ab;
+    --md-on-error: #690005;
+    --md-error-container: #93000a;
+    --md-on-error-container: #ffdad6;
+
+    --md-surface: #121318;
+    --md-surface-dim: #121318;
+    --md-surface-bright: #38393f;
+    --md-surface-container-lowest: #0d0e13;
+    --md-surface-container-low: #1a1b21;
+    --md-surface-container: #1e1f25;
+    --md-surface-container-high: #282a2f;
+    --md-surface-container-highest: #33343a;
+    --md-on-surface: #e2e2e9;
+    --md-on-surface-variant: #c4c6d0;
+    --md-outline: #8e9099;
+    --md-outline-variant: #44474e;
+
+    --md-inverse-surface: #e2e2e9;
+    --md-inverse-on-surface: #2f3036;
+    --md-inverse-primary: #0b57d0;
+    --md-scrim: rgb(0 0 0 / 0.72);
+    --md-surface-tint: #a8c7fa;
+
+    --theme-bg: var(--md-surface);
+    --surface-bg: var(--md-surface-container-low);
+    --surface-muted: var(--md-surface-container-highest);
+    --surface-strong: var(--md-surface-container-high);
+    --text-main: var(--md-on-surface);
+    --text-muted: var(--md-on-surface-variant);
+    --content-text: #c8c6cf;
+    --highlight-bg: var(--md-surface-container-lowest);
+    --code-bg: var(--md-surface-container-lowest);
+    --border-color: var(--md-outline-variant);
+    --accent-color: var(--md-primary);
+    --accent-strong: #d3e3fd;
+    --accent-soft: rgb(168 199 250 / 0.16);
+    --focus-ring: rgb(168 199 250 / 0.28);
+    --overlay-backdrop: var(--md-scrim);
+  }
 }
 
 html {

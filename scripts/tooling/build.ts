@@ -21,6 +21,17 @@ await build({
   banner: { js: banner },
 });
 
+await build({
+  entryPoints: ["scripts/dynamic-color.ts"],
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+  outfile: "static/js/dynamic-color.js",
+  legalComments: "eof",
+  banner: { js: banner },
+});
+
 const early = await build({
   entryPoints: ["scripts/inline/early-theme.ts"],
   bundle: true,
@@ -39,5 +50,5 @@ if (!source) {
 await mkdir("templates/partials/generated", { recursive: true });
 await writeFile(
   "templates/partials/generated/early-theme.html",
-  `<script>\n${source.trim()}\n</script>\n`,
+  `<script data-cfasync="false">\n${source.trim()}\n</script>\n`,
 );

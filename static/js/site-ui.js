@@ -11,6 +11,7 @@
   }
 
   // scripts/lib/scheme.ts
+  var EXPLICIT_SCHEME_KEY = "pref-scheme-choice";
   function normalizeScheme(value) {
     if (!value) {
       return null;
@@ -23,8 +24,49 @@
     }
     return null;
   }
+  function configuredDefault(value) {
+    if (value === "dark" || value === "light") {
+      return value;
+    }
+    return null;
+  }
+  function readExplicitScheme() {
+    try {
+      return normalizeScheme(localStorage.getItem(EXPLICIT_SCHEME_KEY));
+    } catch {
+      return null;
+    }
+  }
+  function writeExplicitScheme(scheme) {
+    try {
+      localStorage.setItem(EXPLICIT_SCHEME_KEY, scheme);
+    } catch {
+    }
+  }
 
   // scripts/site-ui.ts
+  function dynamicColorApi() {
+    const host = globalThis;
+    const api = host.celaDynamic;
+    if (!api || typeof api.apply !== "function") {
+      return null;
+    }
+    return api;
+  }
+  function currentScheme() {
+    return normalizeScheme(document.documentElement.getAttribute("data-scheme")) ?? "light";
+  }
+  function rememberChoice() {
+    return document.body.dataset.rememberChoice === "true";
+  }
+  function watchMedia(query, listener) {
+    if (typeof query.addEventListener === "function") {
+      query.addEventListener("change", listener);
+      return;
+    }
+    const legacy = query;
+    legacy.addListener?.(listener);
+  }
   function initMenuScrollPersistence() {
     const menu = document.getElementById("menu");
     if (!menu) {
@@ -198,7 +240,29 @@
     syncTopLink();
     window.addEventListener("scroll", syncTopLink, { passive: true });
   }
-  function initThemeToggle() {
+  function initSystemScheme() {
+    let schemeLocked = rememberChoice() && readExplicitScheme() !== null;
+    const colorQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const contrastQuery = window.matchMedia("(prefers-contrast: more)");
+    const followDevice = () => {
+      const pinned = configuredDefault(document.documentElement.dataset.defaultTheme);
+      if (!schemeLocked && !pinned) {
+        const next = colorQuery.matches ? "dark" : "light";
+        if (currentScheme() !== next) {
+          applyScheme(next);
+          return;
+        }
+      }
+      dynamicColorApi()?.apply(currentScheme());
+      syncThemeColor();
+    };
+    watchMedia(colorQuery, followDevice);
+    watchMedia(contrastQuery, followDevice);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        followDevice();
+      }
+    });
     if (document.body.dataset.showThemeToggle !== "true") {
       return;
     }
@@ -207,9 +271,9 @@
       return;
     }
     toggle.addEventListener("click", () => {
-      const current = normalizeScheme(document.documentElement.getAttribute("data-scheme")) || "light";
-      const next = current === "light" ? "dark" : "light";
-      applyScheme(next);
+      const next = currentScheme() === "light" ? "dark" : "light";
+      schemeLocked = true;
+      applyScheme(next, true);
     });
   }
   function ancestor(node, depth) {
@@ -292,7 +356,7 @@
       }
     });
   }
-  function applyScheme(scheme) {
+  function applyScheme(scheme, explicit = false) {
     const normalized = normalizeScheme(scheme) || "light";
     document.documentElement.setAttribute("data-scheme", normalized);
     const isDark = normalized === "dark";
@@ -302,9 +366,10 @@
     if (colorSchemeMeta) {
       colorSchemeMeta.setAttribute("content", normalized);
     }
-    if (document.body.dataset.rememberChoice === "true") {
-      localStorage.setItem("pref-scheme", normalized);
+    if (explicit && rememberChoice()) {
+      writeExplicitScheme(normalized);
     }
+    dynamicColorApi()?.apply(normalized);
     syncThemeColor();
   }
   function initDebugConsole() {
@@ -326,7 +391,7 @@
     initSmoothAnchors();
     initAppBarScroll();
     initTopLink();
-    initThemeToggle();
+    initSystemScheme();
     initCodeCopyButtons();
     syncThemeColor();
   });
