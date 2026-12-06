@@ -55,127 +55,164 @@ function initNavDrawer(): void {
   const drawer = document.getElementById("nav-drawer");
   const toggle = document.getElementById("nav-drawer-toggle");
   const sheet = document.getElementById("nav-drawer-sheet");
-  if (!drawer || !toggle || !sheet) {
+  const scroller = drawer?.querySelector<HTMLElement>(".nav-drawer-scroller") ?? null;
+  const closeBtn = document.getElementById("nav-drawer-close");
+  if (!drawer || !toggle || !sheet || !scroller || !("showModal" in drawer)) {
     return;
   }
+  const dialog = drawer as HTMLDialogElement;
+  const menuToggle: HTMLElement = toggle;
+  const drawerSheet: HTMLElement = sheet;
+  const drawerScroller: HTMLElement = scroller;
 
   const mq = window.matchMedia("(max-width: 768px)");
-  let lastFocused: HTMLElement | null = null;
+  let ignoreObserver = true;
+  let seenOpen = false;
 
   function isMobile(): boolean {
     return mq.matches;
   }
 
+  function frames(count: number): Promise<void> {
+    return new Promise((resolve) => {
+      const step = (remaining: number): void => {
+        if (remaining <= 0) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(() => {
+          step(remaining - 1);
+        });
+      };
+      step(count);
+    });
+  }
+
   function setToggleState(open: boolean): void {
-    toggle?.setAttribute("aria-expanded", open ? "true" : "false");
-    toggle?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    const openLabel = menuToggle.dataset.labelOpen || "Open menu";
+    const closeLabel = menuToggle.dataset.labelClose || "Close menu";
+    menuToggle.setAttribute("aria-label", open ? closeLabel : openLabel);
   }
 
-  function setDialogAttrs(open: boolean): void {
-    if (!sheet) {
-      return;
-    }
-    if (open) {
-      sheet.setAttribute("role", "dialog");
-      sheet.setAttribute("aria-modal", "true");
-      sheet.setAttribute("aria-label", "Site navigation");
-      return;
-    }
-    sheet.removeAttribute("role");
-    sheet.removeAttribute("aria-modal");
-    sheet.removeAttribute("aria-label");
-  }
-
-  function openDrawer(): void {
-    if (!drawer || !isMobile() || drawer.classList.contains("is-open")) {
-      return;
-    }
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    drawer.hidden = false;
-    // Force reflow so the open transition runs after un-hiding.
-    void drawer.offsetWidth;
-    drawer.classList.add("is-open");
-    document.body.classList.add("nav-drawer-open");
+  function onDrawerOpened(): void {
     setToggleState(true);
-    setDialogAttrs(true);
-    const closeBtn = drawer.querySelector<HTMLElement>("[data-nav-drawer-close].md-icon-button");
-    closeBtn?.focus();
+  }
+
+  function onDrawerClosed(): void {
+    setToggleState(false);
+    if (dialog.open) {
+      dialog.close();
+    }
+  }
+
+  async function openDrawer(): Promise<void> {
+    if (!isMobile() || dialog.open) {
+      return;
+    }
+    ignoreObserver = true;
+    seenOpen = false;
+    dialog.showModal();
+    // scroll-initial-target parks on the closed stop after showModal.
+    // A scroll in the same turn is dropped.
+    await frames(2);
+    if (!CSS.supports("scroll-initial-target", "nearest")) {
+      drawerScroller.scrollTo({ left: drawerScroller.offsetWidth, behavior: "instant" });
+      await frames(2);
+    }
+    ignoreObserver = false;
+    drawerScroller.scrollTo({ left: 0, behavior: "auto" });
   }
 
   function closeDrawer(): void {
-    if (!drawer || !toggle || (!drawer.classList.contains("is-open") && drawer.hidden)) {
+    if (!dialog.open) {
       return;
     }
-    drawer.classList.remove("is-open");
-    document.body.classList.remove("nav-drawer-open");
-    setToggleState(false);
-    setDialogAttrs(false);
-
-    function finalizeHide(): void {
-      if (drawer && !drawer.classList.contains("is-open")) {
-        drawer.hidden = true;
-      }
+    ignoreObserver = false;
+    const closedLeft = Math.max(drawerScroller.offsetWidth, drawerScroller.scrollWidth - drawerScroller.clientWidth);
+    if (drawerScroller.scrollLeft >= closedLeft - 1) {
+      seenOpen = false;
+      onDrawerClosed();
+      return;
     }
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      finalizeHide();
-    } else {
-      window.setTimeout(finalizeHide, 320);
-    }
-
-    if (lastFocused) {
-      lastFocused.focus();
-    } else {
-      toggle.focus();
-    }
+    drawerScroller.scrollTo({ left: closedLeft, behavior: "auto" });
   }
 
-  function toggleDrawer(): void {
-    if (drawer?.classList.contains("is-open")) {
+  const visibleThreshold = 1 / Math.max(window.innerWidth, 1);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry || ignoreObserver) {
+        return;
+      }
+      if (entry.intersectionRatio === 1) {
+        seenOpen = true;
+        onDrawerOpened();
+      } else if (seenOpen && entry.intersectionRatio < visibleThreshold) {
+        seenOpen = false;
+        onDrawerClosed();
+      }
+    },
+    { root: dialog, threshold: [visibleThreshold, 1] },
+  );
+  observer.observe(drawerSheet);
+
+  if (!CSS.supports("animation-timeline: scroll()")) {
+    drawerScroller.addEventListener(
+      "scroll",
+      () => {
+        const width = drawerSheet.offsetWidth || 1;
+        const ratio = 1 - drawerScroller.scrollLeft / width;
+        dialog.style.setProperty("--drawer-backdrop", String(Math.min(1, Math.max(0, ratio))));
+      },
+      { passive: true },
+    );
+  }
+
+  menuToggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (dialog.open) {
       closeDrawer();
     } else {
-      openDrawer();
+      void openDrawer();
     }
-  }
-
-  toggle.addEventListener("click", (event) => {
-    event.stopPropagation();
-    toggleDrawer();
   });
 
-  drawer.querySelectorAll("[data-nav-drawer-close]").forEach((el) => {
-    el.addEventListener("click", closeDrawer);
+  closeBtn?.addEventListener("click", closeDrawer);
+
+  dialog.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Node) || !drawerSheet.contains(target)) {
+      closeDrawer();
+    }
   });
 
-  drawer.querySelectorAll(".md-nav-item").forEach((link) => {
+  dialog.addEventListener("cancel", (event) => {
+    if (event.cancelable) {
+      event.preventDefault();
+      closeDrawer();
+    }
+  });
+
+  dialog.addEventListener("nav-drawer-request-close", closeDrawer);
+
+  dialog.querySelectorAll(".md-nav-item").forEach((link) => {
     link.addEventListener("click", () => {
-      if (isMobile()) {
+      if (isMobile() && !link.hasAttribute("data-search-toggle")) {
         closeDrawer();
       }
     });
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeDrawer();
+  const onViewportChange = (): void => {
+    if (!isMobile() && dialog.open) {
+      ignoreObserver = true;
+      seenOpen = false;
+      dialog.close();
+      setToggleState(false);
     }
-  });
-
-  function onViewportChange(): void {
-    if (!isMobile()) {
-      closeDrawer();
-    }
-  }
-
-  if (typeof mq.addEventListener === "function") {
-    mq.addEventListener("change", onViewportChange);
-  } else {
-    const legacy = mq as MediaQueryList & {
-      addListener?: (listener: () => void) => void;
-    };
-    legacy.addListener?.(onViewportChange);
-  }
+  };
+  watchMedia(mq, onViewportChange);
 }
 
 function initSmoothAnchors(): void {
@@ -209,8 +246,8 @@ function syncThemeColor(): void {
   if (!meta) {
     return;
   }
-  const surface = getComputedStyle(document.documentElement).getPropertyValue("--md-surface").trim();
-  if (surface) {
+  const surface = getComputedStyle(document.body).backgroundColor;
+  if (surface && surface !== "transparent" && surface !== "rgba(0, 0, 0, 0)") {
     meta.setAttribute("content", surface);
   }
 }
@@ -234,10 +271,34 @@ function initTopLink(): void {
   if (!topLink) {
     return;
   }
+  const link: HTMLElement = topLink;
+
+  link.addEventListener("focusout", (event) => {
+    if (event.relatedTarget) {
+      return;
+    }
+    if (getComputedStyle(link).visibility !== "hidden") {
+      return;
+    }
+    const scroller = document.scrollingElement;
+    if (!scroller) {
+      return;
+    }
+    if (!scroller.hasAttribute("tabindex")) {
+      scroller.setAttribute("tabindex", "-1");
+    }
+    if (scroller instanceof HTMLElement) {
+      scroller.focus({ preventScroll: true });
+    }
+  });
+
+  if (CSS.supports("container-type", "scroll-state")) {
+    return;
+  }
 
   function syncTopLink(): void {
-    const shouldShow = document.body.scrollTop > 800 || document.documentElement.scrollTop > 800;
-    topLink?.classList.toggle("is-visible", shouldShow);
+    const shouldShow = window.scrollY > 0;
+    link.classList.toggle("is-visible", shouldShow);
   }
 
   syncTopLink();
@@ -298,7 +359,28 @@ const copyIcon =
 const copiedIcon =
   '<svg class="md-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" aria-hidden="true"><path d="m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z"/></svg>';
 
+function markScrollableCode(): void {
+  document.querySelectorAll<HTMLElement>(".post-content pre").forEach((pre) => {
+    const code = pre.querySelector<HTMLElement>("code");
+    const scroller = code && code.scrollWidth > code.clientWidth + 1 ? code : pre;
+    if (scroller.scrollWidth <= scroller.clientWidth + 1) {
+      return;
+    }
+    if (!scroller.hasAttribute("tabindex")) {
+      scroller.tabIndex = 0;
+    }
+    if (!scroller.hasAttribute("role")) {
+      scroller.setAttribute("role", "region");
+    }
+    if (!scroller.hasAttribute("aria-label")) {
+      const zh = document.documentElement.lang.toLowerCase().startsWith("zh");
+      scroller.setAttribute("aria-label", zh ? "代码" : "Code");
+    }
+  });
+}
+
 function initCodeCopyButtons(): void {
+  markScrollableCode();
   if (document.body.dataset.showCodeCopyButtons !== "true") {
     return;
   }

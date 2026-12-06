@@ -316,3 +316,68 @@ iframe {
 img {
   height: auto;
 }
+
+html {
+  scroll-padding-top: 4.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-outline) var(--md-surface);
+}
+
+@property --drawer-backdrop {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+.header {
+  view-transition-name: site-header;
+}
+
+#search-dialog {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 200ms var(--motion-emphasized-decelerate),
+    transform 200ms var(--motion-emphasized-decelerate),
+    display 200ms,
+    overlay 200ms;
+  transition-behavior: allow-discrete;
+}
+
+#search-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  #search-dialog[open]:where(:not([data-closing])) {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #search-dialog {
+    transform: none;
+    transition-duration: 0.1s;
+  }
+}

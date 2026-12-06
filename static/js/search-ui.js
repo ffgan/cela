@@ -9,67 +9,115 @@
     }
     callback();
   }
-  function eventNode(event) {
-    return event.target instanceof Node ? event.target : null;
-  }
 
   // scripts/search-ui.ts
-  function initSearchOverlay() {
-    const searchPageUrl = document.body.dataset.searchPageUrl;
-    const searchToggleBox = document.getElementById("search-toggle-box");
-    const searchToggleModal = document.querySelector("#search-toggle-box .search-toggle-modal");
-    const searchToggleInput = document.getElementById("search-toggle-input");
-    const searchToggleButton = document.getElementById("search-toggle-button");
-    const searchToggleCancel = document.getElementById("search-toggle-cancel");
-    const searchToggleLinks = document.querySelectorAll('[data-search-toggle="true"]');
-    if (!searchToggleBox || !searchToggleModal || !(searchToggleInput instanceof HTMLInputElement) || !searchToggleButton || !searchToggleLinks.length || !searchPageUrl) {
+  function supportsDisplayTransition() {
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    const supported = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supported;
+  }
+  function supportsTopLayerExit() {
+    return Boolean(window.CSS?.supports?.("overlay", "auto") && supportsDisplayTransition());
+  }
+  async function closeTopLayer(dialog) {
+    if (!dialog.open) {
       return;
     }
-    function closeSearchOverlay() {
-      searchToggleBox?.classList.add("hidden");
-    }
-    function openSearchOverlay() {
-      searchToggleBox?.classList.remove("hidden");
-      if (searchToggleInput instanceof HTMLInputElement) {
-        searchToggleInput.focus();
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute("data-closing", "");
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((animation) => animation.finished)),
+          new Promise((resolve) => {
+            window.setTimeout(resolve, 2e3);
+          })
+        ]);
       }
-    }
-    function submitSearch() {
-      if (!(searchToggleInput instanceof HTMLInputElement) || !searchPageUrl) {
+      if (!dialog.hasAttribute("data-closing")) {
         return;
       }
-      const searchTerm = searchToggleInput.value.trim();
-      if (!searchTerm) {
-        alert(document.body.dataset.uiSearchEmpty || "Please enter a search term.");
+      dialog.removeAttribute("data-closing");
+    }
+    dialog.close();
+  }
+  function initSearchOverlay() {
+    const searchDialog = document.getElementById("search-dialog");
+    const searchForm = document.getElementById("search-dialog-form");
+    const searchToggleLinks = document.querySelectorAll("[data-search-toggle='true']");
+    const searchToggleCancel = document.getElementById("search-toggle-cancel");
+    if (!(searchDialog instanceof HTMLDialogElement) || typeof searchDialog.showModal !== "function") {
+      return;
+    }
+    if (!searchToggleLinks.length) {
+      return;
+    }
+    const dialog = searchDialog;
+    function openSearchDialog() {
+      const drawer = document.getElementById("nav-drawer");
+      if (drawer instanceof HTMLDialogElement && drawer.open) {
+        drawer.addEventListener(
+          "close",
+          () => {
+            if (!dialog.open) {
+              dialog.showModal();
+            }
+          },
+          { once: true }
+        );
+        drawer.dispatchEvent(new CustomEvent("nav-drawer-request-close"));
         return;
       }
-      window.location.assign(`${searchPageUrl}?q=${encodeURIComponent(searchTerm)}`);
+      if (!dialog.open) {
+        dialog.showModal();
+      }
     }
     searchToggleLinks.forEach((link) => {
       link.addEventListener("click", (event) => {
         event.preventDefault();
-        openSearchOverlay();
+        openSearchDialog();
       });
     });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeSearchOverlay();
+    dialog.addEventListener("cancel", (event) => {
+      if (supportsTopLayerExit()) {
         return;
       }
-      if (event.key === "Enter" && document.activeElement === searchToggleInput) {
-        submitSearch();
-      }
+      event.preventDefault();
+      void closeTopLayer(dialog);
     });
-    document.addEventListener("click", (event) => {
-      const target = eventNode(event);
-      const clickedToggle = Array.from(searchToggleLinks).some((link) => target !== null && link.contains(target));
-      const isClickInside = target !== null && searchToggleModal.contains(target) || clickedToggle;
-      if (!isClickInside) {
-        closeSearchOverlay();
-      }
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const outside = (event) => {
+        const rect = dialog.getBoundingClientRect();
+        return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+      };
+      dialog.addEventListener("pointerdown", (event) => {
+        pressedOutside = outside(event);
+      });
+      dialog.addEventListener("pointerup", (event) => {
+        if (pressedOutside && outside(event)) {
+          void closeTopLayer(dialog);
+        }
+      });
+    }
+    searchToggleCancel?.addEventListener("click", () => {
+      void closeTopLayer(dialog);
     });
-    searchToggleButton.addEventListener("click", submitSearch);
-    searchToggleCancel?.addEventListener("click", closeSearchOverlay);
+    if (searchForm instanceof HTMLFormElement) {
+      searchForm.addEventListener("submit", (event) => {
+        if (!searchForm.checkValidity()) {
+          event.preventDefault();
+        }
+      });
+    }
   }
   onReady(initSearchOverlay);
 })();

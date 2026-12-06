@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 {% include "partials/common/head_theme.html" %}
 <meta name="robots" content="index, follow">
 {% set forced_title = force_title | default(value="") %}
@@ -104,6 +104,7 @@
 
 <link rel="stylesheet" href="{{ get_url(path='css/theme-runtime.css') }}">
 <link rel="stylesheet" href="{{ get_url(path='css/theme.css') }}">
+<link rel="expect" href="#main-content" blocking="render">
 <link rel="icon" href="{{ get_url(path=(config.extra.cela.favicon | default(value='favicon.ico'))) }}">
 <link rel="icon" type="image/png" sizes="16x16" href="{{ get_url(path=(config.extra.cela.favicon16x16 | default(value='favicon-16x16.png'))) }}">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ get_url(path=(config.extra.cela.favicon32x32 | default(value='favicon-32x32.png'))) }}">

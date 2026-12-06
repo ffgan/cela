@@ -362,6 +362,20 @@
     transform: scale(1);
   }
 
+  @supports (container-type: scroll-state) {
+    html {
+      container-type: scroll-state;
+    }
+
+    @container scroll-state(scrollable: top) {
+      .top-link {
+        visibility: visible;
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  }
+
   .top-link:hover {
     background: color-mix(
       in srgb,
@@ -386,7 +400,7 @@
   .md-nav-item:focus-visible,
   .post-entry:focus-within,
   .button:focus-visible,
-  .search-toggle-modal button:focus-visible,
+  #search-dialog button:focus-visible,
   .md-text-button:focus-visible,
   .md-filled-button:focus-visible {
     outline: 2px solid var(--md-primary);
@@ -594,13 +608,132 @@
     display: inline-block;
   }
 
-  /* Drawer is mobile-only; keep it out of the desktop layout */
-  .nav-drawer {
-    display: none;
+  button.md-nav-item {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
   }
 
-  body.nav-drawer-open {
+  .nav-drawer {
+    --drawer-width: min(280px, 80dvw, 100dvw - 24px);
+    --drawer-backdrop: 0;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--md-on-surface);
+    overflow: visible;
+  }
+
+  .nav-drawer::backdrop {
+    background: var(--md-scrim);
+    opacity: var(--drawer-backdrop);
+  }
+
+  .nav-drawer-scroller {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--drawer-width) 100%;
+    height: 100%;
+    overflow-x: scroll;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-drawer-scroller {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .nav-drawer-scroller::after {
+    content: "";
+    scroll-snap-align: end;
+    scroll-initial-target: nearest;
+  }
+
+  .nav-drawer-sheet {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    background: var(--md-surface-container-low);
+    color: var(--md-on-surface);
+    overflow-y: auto;
+    scroll-snap-align: start;
+    scrollbar-width: none;
+    border-start-end-radius: var(--shape-xl);
+    border-end-end-radius: var(--shape-xl);
+    box-shadow: var(--elevation-3);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .nav-drawer {
+      timeline-scope: --drawer-fade;
+      animation: fade-drawer-backdrop auto linear both;
+      animation-timeline: --drawer-fade;
+    }
+
+    .nav-drawer-scroller {
+      scroll-timeline: --drawer-fade x;
+    }
+
+    @keyframes fade-drawer-backdrop {
+      0% { --drawer-backdrop: 1; }
+      100% { --drawer-backdrop: 0; }
+    }
+  }
+
+  .nav-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 56px;
+    padding: 0 8px 0 16px;
+    margin-bottom: 4px;
+  }
+
+  .nav-drawer-title {
+    font-size: var(--type-label-large-size);
+    font-weight: 500;
+    letter-spacing: var(--type-tracking-label);
+    line-height: var(--type-label-large-line);
+    color: var(--md-on-surface-variant);
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .md-nav-drawer-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    list-style: none;
+    gap: 0;
+    margin: 0;
+    padding: 0 12px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .md-nav-drawer-list li {
+    width: 100%;
+  }
+
+  .md-nav-drawer-list .md-nav-item {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 24px;
+    border-radius: var(--shape-full);
+    text-align: start;
   }
 
   .page-header h1,
@@ -1767,30 +1900,20 @@
       box-shadow var(--duration-short) var(--motion-standard);
   }
 
-  #search-toggle-box {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--overlay-backdrop);
-    padding: 1rem;
-  }
-
-  #search-toggle-box.hidden {
-    display: none;
-  }
-
-  /* M3 dialog */
-  .search-toggle-modal {
-    width: min(92%, 560px);
+  #search-dialog {
+    width: min(92vw, 560px);
+    max-height: min(92dvh, 640px);
     border: 0;
     border-radius: var(--shape-xl);
     background: var(--md-surface-container-high);
     padding: 24px;
+    color: var(--md-on-surface);
     text-align: start;
     box-shadow: var(--elevation-3);
+  }
+
+  #search-dialog::backdrop {
+    background: var(--overlay-backdrop);
   }
 
   .search-dialog-title {
@@ -1820,7 +1943,7 @@
   }
 
   .md-search-bar input,
-  #search-toggle-box .md-search-bar input,
+  #search-dialog .md-search-bar input,
   .search-entry .md-search-bar input {
     width: 100%;
     border: 0;
@@ -1837,7 +1960,7 @@
     outline-offset: 2px;
   }
 
-  #search-toggle-box input:focus,
+  #search-dialog input:focus,
   .search-entry input:focus {
     border: 0;
     box-shadow: none;
@@ -1877,7 +2000,7 @@
   }
 
   .md-filled-button,
-  .search-toggle-modal .md-filled-button {
+  #search-dialog .md-filled-button {
     margin-top: 0;
     background: var(--md-primary);
     color: var(--md-on-primary);
@@ -1885,7 +2008,7 @@
   }
 
   .md-filled-button:hover,
-  .search-toggle-modal .md-filled-button:hover {
+  #search-dialog .md-filled-button:hover {
     background: color-mix(
       in srgb,
       var(--md-on-primary) calc(var(--state-hover) * 100%),
@@ -1894,7 +2017,7 @@
   }
 
   .md-filled-button:active,
-  .search-toggle-modal .md-filled-button:active,
+  #search-dialog .md-filled-button:active,
   .md-text-button:active {
     transform: scale(0.96);
   }
@@ -2212,116 +2335,6 @@
       display: none;
     }
 
-    .js .nav-drawer {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .js .nav-drawer[hidden] {
-      display: none;
-    }
-
-    .js .nav-drawer.is-open {
-      visibility: visible;
-      pointer-events: auto;
-    }
-
-    .js .nav-drawer.is-open[hidden] {
-      display: block;
-    }
-
-    .js .nav-drawer-scrim {
-      position: absolute;
-      inset: 0;
-      background: var(--md-scrim);
-      opacity: 0;
-      transition: opacity var(--duration-short) var(--motion-standard);
-    }
-
-    .js .nav-drawer.is-open .nav-drawer-scrim {
-      opacity: 1;
-    }
-
-    .js .nav-drawer-sheet {
-      display: flex;
-      flex-direction: column;
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: 0;
-      width: min(280px, 72vw);
-      max-width: 280px;
-      padding-block: 12px;
-      background: var(--md-surface-container-low);
-      border-start-end-radius: var(--shape-xl);
-      border-end-end-radius: var(--shape-xl);
-      box-shadow: var(--elevation-3);
-      transform: translateX(-105%);
-      transition: transform var(--duration-medium) var(--motion-emphasized-decelerate);
-    }
-
-    [dir="rtl"] .js .nav-drawer-sheet {
-      inset-inline-start: auto;
-      inset-inline-end: 0;
-      border-start-end-radius: 0;
-      border-end-end-radius: 0;
-      border-start-start-radius: var(--shape-xl);
-      border-end-start-radius: var(--shape-xl);
-      transform: translateX(105%);
-    }
-
-    .js .nav-drawer.is-open .nav-drawer-sheet {
-      transform: translateX(0);
-    }
-
-    .js .nav-drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      min-height: 56px;
-      padding: 0 8px 0 16px;
-      margin-bottom: 4px;
-    }
-
-    .js .nav-drawer-title {
-      font-size: var(--type-label-large-size);
-      font-weight: 500;
-      letter-spacing: var(--type-tracking-label);
-      line-height: var(--type-label-large-line);
-      color: var(--md-on-surface-variant);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .js .md-nav-drawer-list {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      list-style: none;
-      gap: 0;
-      margin: 0;
-      padding: 0 12px 12px;
-      overflow-x: hidden;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-
-    .js .md-nav-drawer-list li {
-      width: 100%;
-    }
-
-    .js .md-nav-drawer-list .md-nav-item {
-      width: 100%;
-      min-height: 56px;
-      padding: 0 24px;
-      border-radius: var(--shape-full);
-    }
-
     /* No-JS: keep the inline bar destinations visible */
     html:not(.js) .md-nav-bar {
       flex-basis: 100%;
@@ -2356,9 +2369,7 @@
     .top-link,
     #searchResults .focus,
     #searchResults li:active,
-    .search-toggle-modal button:hover,
-    .js .nav-drawer-scrim,
-    .js .nav-drawer-sheet {
+    #search-dialog button:hover {
       transform: none !important;
       transition: none !important;
     }

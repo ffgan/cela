@@ -21,6 +21,8 @@
 {%- set ui_search = "搜索" -%}
 {%- set ui_search_posts = "搜索文章" -%}
 {%- set ui_cancel = "取消" -%}
+{%- set ui_open_menu = "打开菜单" -%}
+{%- set ui_close_menu = "关闭菜单" -%}
 {%- set ui_search_empty = "请输入要搜索的内容" -%}
 {%- set ui_no_posts = "还没有文章" -%}
 {%- set ui_powered = "由" -%}
@@ -47,6 +49,8 @@
 {%- set ui_search = "Search" -%}
 {%- set ui_search_posts = "Search posts" -%}
 {%- set ui_cancel = "Cancel" -%}
+{%- set ui_open_menu = "Open menu" -%}
+{%- set ui_close_menu = "Close menu" -%}
 {%- set ui_search_empty = "Please enter a search term." -%}
 {%- set ui_no_posts = "No posts yet." -%}
 {%- set ui_powered = "Powered by" -%}
@@ -95,7 +99,7 @@ data-ui-search-empty="{{ ui_search_empty }}">
   {% block header -%}
     {% include "partials/home/home_header.html" -%}
   {% endblock %}
-<main class="main">
+<main class="main" id="main-content">
   {% block main %}
   {% include "partials/home/home_main.html" %}
   {% endblock %}
@@ -105,19 +109,21 @@ data-ui-search-empty="{{ ui_search_empty }}">
 {% endblock %}
 
 {% block search_panel %}
-<div id="search-toggle-box" class="hidden">
-  <div class="search-toggle-modal" role="dialog" aria-modal="true" aria-labelledby="search-dialog-title">
-    <h2 id="search-dialog-title" class="search-dialog-title">{{ ui_search }}</h2>
-    <label class="md-search-bar" for="search-toggle-input">
-      {{ <cela.material_icon name="search" /> }}
-      <input type="search" id="search-toggle-input" placeholder="{{ ui_search_posts }}" autocomplete="off" />
-    </label>
-    <div class="search-dialog-actions">
-      <button type="button" id="search-toggle-cancel" class="md-text-button">{{ ui_cancel }}</button>
-      <button type="button" id="search-toggle-button" class="md-filled-button">{{ ui_search }}</button>
-    </div>
-  </div>
-</div>
+<dialog id="search-dialog" class="search-dialog" closedby="any" aria-labelledby="search-dialog-title">
+  <search>
+    <form id="search-dialog-form" action="/search/" method="get">
+      <h1 id="search-dialog-title" class="search-dialog-title">{{ ui_search }}</h1>
+      <label class="md-search-bar" for="search-toggle-input">
+        {{ <cela.material_icon name="search" /> }}
+        <input type="search" id="search-toggle-input" name="q" placeholder="{{ ui_search_posts }}" aria-label="{{ ui_search_posts }}" autocomplete="off" enterkeyhint="search" autofocus required />
+      </label>
+      <div class="search-dialog-actions">
+        <button type="button" id="search-toggle-cancel" class="md-text-button">{{ ui_cancel }}</button>
+        <button type="submit" id="search-toggle-button" class="md-filled-button">{{ ui_search }}</button>
+      </div>
+    </form>
+  </search>
+</dialog>
 {% endblock %}
 
 {% block extra_js %}
