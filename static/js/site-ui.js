@@ -254,17 +254,6 @@
       meta.setAttribute("content", surface);
     }
   }
-  function initAppBarScroll() {
-    const header = document.querySelector(".header");
-    if (!header) {
-      return;
-    }
-    function syncScrolled() {
-      header?.classList.toggle("is-scrolled", window.scrollY > 8);
-    }
-    syncScrolled();
-    window.addEventListener("scroll", syncScrolled, { passive: true });
-  }
   function initTopLink() {
     const topLink = document.getElementById("top-link");
     if (!topLink) {
@@ -468,7 +457,6 @@
     initMenuScrollPersistence();
     initNavDrawer();
     initSmoothAnchors();
-    initAppBarScroll();
     initTopLink();
     initSystemScheme();
     initCodeCopyButtons();

@@ -1,5 +1,6 @@
 {% include "partials/common/header_body_theme.html" -%}
 <header class="header">
+  <div class="header-bar">
   <nav class="nav" aria-label="Primary">
     <div class="logo">
       {% if config.extra.cela.show_cela_logo %}
@@ -87,6 +88,7 @@
     </div>
     {% endif %}
   </nav>
+  </div>
 </header>
 {% if config.extra.cela.navigation %}
 <dialog class="nav-drawer" id="nav-drawer" aria-labelledby="nav-drawer-title">

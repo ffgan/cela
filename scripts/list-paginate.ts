@@ -20,7 +20,7 @@ function initListPagination(root: HTMLElement): void {
   const pageSize = Math.max(1, Number(root.dataset.paginateBy || 5) || 5);
   const headings = Array.from(root.querySelectorAll<HTMLElement>(":scope > [data-list-heading]"));
   const domItems = Array.from(root.querySelectorAll<HTMLElement>(":scope > .post-entry"));
-  const items = domItems.slice().sort((a, b) => {
+  const items = domItems.toSorted((a, b) => {
     const dateA = a.dataset.date || "";
     const dateB = b.dataset.date || "";
     if (dateA === dateB) {
@@ -67,20 +67,18 @@ function initListPagination(root: HTMLElement): void {
   const totalPages = Math.ceil(items.length / pageSize);
   let currentPage = 1;
 
-  const previous = document.createElement("a");
+  const previous = document.createElement("button");
+  previous.type = "button";
   previous.className = "previous";
-  previous.href = "#";
-  previous.rel = "prev";
-  previous.textContent = `« ${document.body.dataset.uiPrevious || "Previous"}`;
+  previous.textContent = document.body.dataset.uiPrevious || "Previous";
 
   const info = document.createElement("span");
   info.className = "pagination-info";
 
-  const next = document.createElement("a");
+  const next = document.createElement("button");
+  next.type = "button";
   next.className = "next";
-  next.href = "#";
-  next.rel = "next";
-  next.textContent = `${document.body.dataset.uiNext || "Next"} »`;
+  next.textContent = document.body.dataset.uiNext || "Next";
 
   footerNav.append(previous, info, next);
   footerNav.hidden = false;
@@ -110,28 +108,31 @@ function initListPagination(root: HTMLElement): void {
     syncHeadingVisibility();
 
     info.textContent = `${currentPage} / ${totalPages}`;
-    previous.style.visibility = currentPage > 1 ? "visible" : "hidden";
-    next.style.visibility = currentPage < totalPages ? "visible" : "hidden";
+    previous.hidden = currentPage <= 1;
+    next.hidden = currentPage >= totalPages;
   }
 
-  previous.addEventListener("click", (event) => {
-    event.preventDefault();
+  const scrollToList = (): void => {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  };
+
+  previous.addEventListener("click", () => {
     if (currentPage <= 1) {
       return;
     }
     currentPage -= 1;
     render();
-    root.scrollIntoView({ block: "start" });
+    scrollToList();
   });
 
-  next.addEventListener("click", (event) => {
-    event.preventDefault();
+  next.addEventListener("click", () => {
     if (currentPage >= totalPages) {
       return;
     }
     currentPage += 1;
     render();
-    root.scrollIntoView({ block: "start" });
+    scrollToList();
   });
 
   render();

@@ -5,6 +5,9 @@
    color and opacity), with a cubic-bezier fallback where linear() is unsupported. */
 
 :root {
+  /* Keyword sizes (accordion) can transition where the browser allows it. */
+  interpolate-size: allow-keywords;
+
   /* Shape — M3 Expressive corner scale */
   --shape-xs: 4px;
   --shape-sm: 8px;
@@ -319,8 +322,19 @@ img {
 
 html {
   scroll-padding-top: 4.5rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--md-outline) var(--md-surface);
+}
+
+@supports (scrollbar-color: auto) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--md-outline) var(--md-surface);
+  }
+
+  .post-content pre,
+  .post-content pre code {
+    scrollbar-color: #a3a3a5 var(--highlight-bg);
+    scrollbar-width: thin;
+  }
 }
 
 @property --drawer-backdrop {

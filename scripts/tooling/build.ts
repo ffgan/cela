@@ -8,7 +8,6 @@ await build({
     "scripts/site-ui.ts",
     "scripts/search-ui.ts",
     "scripts/search.ts",
-    "scripts/list-paginate.ts",
     "scripts/home-effects.ts",
     "scripts/robot-tools.ts",
     "scripts/math.ts",
@@ -17,6 +16,16 @@ await build({
   format: "iife",
   target: "es2020",
   outdir: "static/js",
+  legalComments: "none",
+  banner: { js: banner },
+});
+
+await build({
+  entryPoints: ["scripts/list-paginate.ts"],
+  bundle: true,
+  format: "iife",
+  target: "es2023",
+  outfile: "static/js/list-paginate.js",
   legalComments: "none",
   banner: { js: banner },
 });

@@ -1,27 +1,5 @@
 import { onReady } from "./lib/dom";
 
-function initHomeListToggles(): void {
-  document.querySelectorAll(".toggle-content").forEach((toggle) => {
-    toggle.addEventListener("click", (event) => {
-      event.preventDefault();
-
-      const homeList = toggle.closest(".home-list");
-      if (!homeList) {
-        return;
-      }
-
-      const content = homeList.querySelector(".home-list-content");
-      if (!content) {
-        return;
-      }
-
-      const isExpanded = content.classList.toggle("show");
-      homeList.classList.toggle("is-expanded", isExpanded);
-      toggle.setAttribute("aria-expanded", isExpanded ? "true" : "false");
-    });
-  });
-}
-
 function initHomeRevealEffects(): void {
   const revealTargets = Array.from(document.querySelectorAll<HTMLElement>(".reveal-on-scroll")).filter(
     (target) => !target.closest(".is-home") && !target.closest("[data-list-paginate='true']"),
@@ -35,6 +13,10 @@ function initHomeRevealEffects(): void {
     revealTargets.forEach((target) => {
       target.classList.add("is-visible");
     });
+    return;
+  }
+
+  if (window.CSS?.supports?.("(animation-timeline: view()) and (animation-range: entry)")) {
     return;
   }
 
@@ -63,6 +45,5 @@ function initHomeRevealEffects(): void {
 }
 
 onReady(() => {
-  initHomeListToggles();
   initHomeRevealEffects();
 });

@@ -252,20 +252,6 @@ function syncThemeColor(): void {
   }
 }
 
-function initAppBarScroll(): void {
-  const header = document.querySelector(".header");
-  if (!header) {
-    return;
-  }
-
-  function syncScrolled(): void {
-    header?.classList.toggle("is-scrolled", window.scrollY > 8);
-  }
-
-  syncScrolled();
-  window.addEventListener("scroll", syncScrolled, { passive: true });
-}
-
 function initTopLink(): void {
   const topLink = document.getElementById("top-link");
   if (!topLink) {
@@ -501,7 +487,6 @@ onReady(() => {
   initMenuScrollPersistence();
   initNavDrawer();
   initSmoothAnchors();
-  initAppBarScroll();
   initTopLink();
   initSystemScheme();
   initCodeCopyButtons();

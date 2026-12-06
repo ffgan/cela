@@ -407,22 +407,34 @@
     outline-offset: 2px;
   }
 
-  .top-link:focus,
-  .md-icon-button:focus {
+  .top-link:focus:not(:focus-visible),
+  .md-icon-button:focus:not(:focus-visible) {
     outline: 0;
   }
 
-  /* M3 top app bar — tonal surface steps up on scroll, no shadow */
+  /* M3 top app bar — tonal surface steps up once the bar sticks. */
   .header {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--md-surface);
-    transition: background-color var(--duration-short) var(--motion-standard);
+    container-type: scroll-state;
+    container-name: site-header;
   }
 
-  .header.is-scrolled {
-    background: var(--md-surface-container);
+  .header-bar {
+    background: var(--md-surface);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .header-bar {
+      transition: background-color var(--duration-short) var(--motion-standard);
+    }
+  }
+
+  @container site-header scroll-state(stuck: top) {
+    .header-bar {
+      background: var(--md-surface-container);
+    }
   }
 
   .nav {
@@ -749,18 +761,24 @@
   }
 
   /* Low-emphasis text navigation keeps pagination secondary to content. */
-  .pagination a {
+  .pagination a,
+  .pagination button {
     @apply rounded-md-full bg-transparent text-md-primary shadow-elevation-0;
+    border: 0;
     padding: 0 16px;
+    min-block-size: 2.5rem;
+    font: inherit;
     font-size: var(--type-label-large-size);
     font-weight: 500;
     letter-spacing: var(--type-tracking-label);
-    line-height: 40px;
+    line-height: 2.5rem;
+    cursor: pointer;
     transition:
       background-color var(--duration-short) var(--motion-standard);
   }
 
-  .pagination a:hover {
+  .pagination a:hover,
+  .pagination button:hover {
     @apply shadow-elevation-0;
     background: color-mix(in srgb, var(--md-primary) calc(var(--state-hover) * 100%), transparent);
   }
@@ -1038,18 +1056,11 @@
   }
 
   .home-list.row {
+    position: relative;
     display: flex;
     flex-direction: column;
     margin: 0 0 30px;
     border-top: 2px solid var(--md-outline-variant);
-  }
-
-  .home-list-header {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    margin: 10px 0;
   }
 
   .home-list.row a {
@@ -1057,19 +1068,64 @@
     align-items: center;
   }
 
-  a.toggle-content {
-    flex: 1;
-    font-size: 24px;
+  .home-list-details > summary {
+    display: flex;
+    align-items: center;
+    margin: 10px 0;
+    padding-inline-end: 4.5rem;
+    min-block-size: 2.5rem;
+    list-style: none;
+    font-size: 1.5rem;
     font-weight: 700;
+    cursor: pointer;
   }
 
-  a.toggle-content span {
-    margin-right: 6px;
+  .home-list-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .home-list-title {
+    margin-inline-end: 6px;
+  }
+
+  .home-list-details > summary svg {
+    transition: rotate var(--duration-short) var(--motion-standard);
+  }
+
+  .home-list-details[open] > summary svg {
+    rotate: 90deg;
+  }
+
+  .home-list-details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  .home-list-details:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-list-details::details-content {
+      transition:
+        block-size var(--duration-medium) var(--motion-standard),
+        content-visibility var(--duration-medium) var(--motion-standard),
+        display var(--duration-medium) var(--motion-standard);
+      transition-behavior: allow-discrete;
+    }
+  }
+
+  .home-list-posts {
+    padding-block: 10px;
   }
 
   a.section-count {
-    flex-shrink: 0;
-    margin-left: 10px;
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 10px;
+    inset-inline-end: 0;
+    block-size: 2.5rem;
     font-size: 14px;
   }
 
@@ -1079,24 +1135,6 @@
 
   a.section-count:hover {
     text-decoration: underline;
-  }
-
-  .home-list-content {
-    max-height: 0;
-    overflow: hidden;
-    transition:
-      max-height var(--duration-medium) var(--motion-standard),
-      padding var(--duration-medium) var(--motion-standard);
-  }
-
-  .home-list.is-expanded .toggle-content svg {
-    transform: rotate(90deg);
-  }
-
-  .home-list-content.show {
-    max-height: 1000px;
-    padding-top: 10px;
-    padding-bottom: 10px;
   }
 
   .taxonomy-list-entry {
@@ -1339,6 +1377,20 @@
     font-size: var(--type-title-large-size);
     font-weight: var(--type-weight-emphasized);
     line-height: var(--type-title-large-line);
+  }
+
+  .post-title,
+  .page-header h1,
+  .post-content h2,
+  .post-content h3,
+  .post-content h4 {
+    text-wrap: balance;
+  }
+
+  .post-content p,
+  .post-content blockquote,
+  .post-content li {
+    text-wrap: pretty;
   }
 
   .post-content h5 {
@@ -2084,6 +2136,26 @@
     transform: translateY(0);
   }
 
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .js .reveal-on-scroll {
+        opacity: 1;
+        transform: none;
+        transition: none;
+        animation: reveal-in auto linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 35%;
+      }
+    }
+  }
+
   /* Home (and any .is-home page) must paint in its final state.
      Leaving cards at opacity 0 until IntersectionObserver runs reads
      as a refresh before the list appears. */
@@ -2114,57 +2186,35 @@
     animation: soft-fade var(--duration-medium) var(--motion-emphasized-decelerate) 140ms both;
   }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
   }
 
-  .list:not(.dark)::-webkit-scrollbar-track {
-    background: var(--code-bg);
+  html::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
   }
 
-  ::-webkit-scrollbar-thumb {
-    border: 5px solid var(--theme-bg);
+  html::-webkit-scrollbar-thumb {
+    background: var(--md-outline);
     border-radius: var(--shape-full);
-    background: var(--md-outline-variant);
   }
 
-  .list:not(.dark)::-webkit-scrollbar-thumb {
-    border-color: var(--code-bg);
+  html::-webkit-scrollbar-track {
+    background: var(--md-surface);
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--text-muted);
-  }
-
-  ::-webkit-scrollbar:not(.highlighttable, .highlight table, .gist .highlight) {
-    background: var(--theme-bg);
+  .post-content pre code::-webkit-scrollbar-thumb {
+    background: #717175;
   }
 
   .post-content .highlighttable td .highlight pre code::-webkit-scrollbar {
     display: none;
-  }
-
-  .post-content :not(table) ::-webkit-scrollbar-thumb {
-    border: 2px solid var(--highlight-bg);
-    background: #717175;
-  }
-
-  .post-content :not(table) ::-webkit-scrollbar-thumb:hover {
-    background: #a3a3a5;
-  }
-
-  .gist table::-webkit-scrollbar-thumb {
-    border-width: 0;
-    background: #adadad;
-  }
-
-  .gist table::-webkit-scrollbar-thumb:hover {
-    background: #707070;
-  }
-
-  .post-content table::-webkit-scrollbar-thumb,
-  .post-content pre code::-webkit-scrollbar-thumb {
-    border-width: 0;
+    width: 0;
+    height: 0;
   }
 }
 
@@ -2281,13 +2331,6 @@
     color: #44475a;
   }
 
-  @media screen and (min-width: 768px) {
-    ::-webkit-scrollbar {
-      width: 22px;
-      height: 11px;
-    }
-  }
-
   @media screen and (max-width: 768px) {
     .main {
       @apply p-gap-mobile;
@@ -2354,7 +2397,8 @@
     .js .reveal-on-scroll,
     .js .home-hero .entry-header,
     .js .home-hero .entry-content,
-    .js .home-hero .entry-footer {
+    .js .home-hero .entry-footer,
+    .home-list-details > summary svg {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;

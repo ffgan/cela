@@ -30,36 +30,30 @@
       {% set subsec = get_section(path=subsec_path) %}
       {% set default_title = subsec.path | regex_replace(pattern="^.*/([^/]+)/$", rep="$1") %}
       <div class="home-list row reveal-on-scroll">
-        <div class="home-list-header">
-        <a href="javascript:void(0);" 
-          title="{{ subsec.title | default(value=default_title) }}" 
-          role="tab" 
-          aria-expanded="false" 
-          class="toggle-content">
-          <span>{{ subsec.title | default(value=default_title | capitalize) }}</span>
-          {{ <cela.extra_icon icon="arrowright" size="18" /> }}
-        </a>
-
-        <a href="{{ subsec.permalink }}" 
-          class="section-count" 
+        <details class="home-list-details">
+          <summary>
+            <span class="home-list-title">{{ subsec.title | default(value=default_title | capitalize) }}</span>
+            {{ <cela.extra_icon icon="arrowright" size="18" /> }}
+          </summary>
+          <div class="home-list-posts">
+          {% if subsec.pages %}
+            {% for page in subsec.pages | sort(attribute="date", reverse=true) %}
+            {% set card_page = page %}
+            {% set card_reveal = false %}
+            {% set card_extra_classes = "home-subsection-card" %}
+            {% include "partials/common/post_card.html" %}
+            {% endfor %}
+          {% else %}
+            <p>No pages available in this section.</p>
+          {% endif %}
+          </div>
+        </details>
+        <a href="{{ subsec.permalink }}"
+          class="section-count"
           title="Go to {{ subsec.title | default(value=default_title) }}">
           {{ <cela.extra_icon icon="articles" size="18" /> }}
           <span>{{ subsec.pages | length }}</span>
         </a>
-        </div>
-      <div class="home-list-content">
-      {% if subsec.pages %}
-        {% for page in subsec.pages | sort(attribute="date", reverse=true) %}
-        {% set card_page = page %}
-        {% set card_reveal = false %}
-        {% set card_extra_classes = "home-subsection-card" %}
-        {% include "partials/common/post_card.html" %}
-        {% endfor %}
-      {% else %}
-        <p>No pages available in this section.</p>
-      {% endif %}
-      </div>
-
       </div>
     {% endfor %}
 
