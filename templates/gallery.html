@@ -3,9 +3,12 @@
 
 <!-- Gallery header -->
 <header class="page-header">
-    <div class="breadcrumbs">
-        <a href="{{ config.base_url }}">{{ ui_home }}</a>
-    </div>
+    <nav class="breadcrumbs" aria-label="breadcrumb">
+        <ol>
+            <li><a href="{{ config.base_url }}">{{ ui_home }}</a></li>
+            <li><a href="{{ section.permalink }}" aria-current="page">{{ section.title }}</a></li>
+        </ol>
+    </nav>
     <h1>{{ section.title }}
       {% for feed_filename in config.feed_filenames %}
       <a href="{{ get_url(path=feed_filename, trailingslash=false) | safe }}" title="RSS" aria-label="RSS">

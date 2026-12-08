@@ -3,7 +3,12 @@
 <article class="post-single about-page">
   <header class="post-header">
     <nav class="breadcrumbs" aria-label="breadcrumb">
-      <a href="{{ config.base_url }}">{{ ui_home }}</a>
+      <ol>
+        <li><a href="{{ config.base_url }}">{{ ui_home }}</a></li>
+        <li>
+          <a href="{% if section %}{{ section.permalink }}{% elif page %}{{ page.permalink }}{% else %}{{ current_url | default(value=config.base_url) }}{% endif %}" aria-current="page">{% if section and section.title %}{{ section.title }}{% elif page and page.title %}{{ page.title }}{% else %}{{ config.title }}{% endif %}</a>
+        </li>
+      </ol>
     </nav>
     {% if section and section.title %}
     <h1 class="post-title">{{ section.title }}</h1>

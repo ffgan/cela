@@ -215,32 +215,6 @@ function initNavDrawer(): void {
   watchMedia(mq, onViewportChange);
 }
 
-function initSmoothAnchors(): void {
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener("click", (event) => {
-      if (!(anchor instanceof HTMLAnchorElement)) {
-        return;
-      }
-      const href = anchor.getAttribute("href");
-      const id = href ? href.slice(1) : "";
-      const target = id ? document.querySelector(`[id='${decodeURIComponent(id)}']`) : null;
-      if (!target) {
-        return;
-      }
-
-      event.preventDefault();
-      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      target.scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
-
-      if (id === "top") {
-        history.replaceState(null, "", " ");
-      } else {
-        history.pushState(null, "", `#${id}`);
-      }
-    });
-  });
-}
-
 function syncThemeColor(): void {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
@@ -486,7 +460,6 @@ onReady(() => {
   initDebugConsole();
   initMenuScrollPersistence();
   initNavDrawer();
-  initSmoothAnchors();
   initTopLink();
   initSystemScheme();
   initCodeCopyButtons();

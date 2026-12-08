@@ -126,6 +126,20 @@ data-ui-search-empty="{{ ui_search_empty }}">
 </dialog>
 {% endblock %}
 
+<script type="speculationrules">
+{
+  "tag": "cela-reading",
+  "prefetch": [{
+    "where": { "href_matches": "/*" },
+    "eagerness": "moderate"
+  }],
+  "prerender": [{
+    "where": { "selector_matches": ".paginav a.next" },
+    "eagerness": "moderate"
+  }]
+}
+</script>
+
 {% block extra_js %}
 <script defer src="{{ get_url(path='js/site-ui.js') | safe }}"></script>
 <script defer src="{{ get_url(path='js/search-ui.js') | safe }}"></script>

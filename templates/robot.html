@@ -4,7 +4,10 @@
 <!-- robot header -->
 <header class="page-header">
     <nav class="breadcrumbs" aria-label="breadcrumb">
-        <a href="{{ config.base_url }}">{{ ui_home }}</a>
+        <ol>
+            <li><a href="{{ config.base_url }}">{{ ui_home }}</a></li>
+            <li><a href="{{ section.permalink }}" aria-current="page">{{ section.title }}</a></li>
+        </ol>
     </nav>
     <h1>{{ section.title }}
       {{ <cela.extra_icon icon="robot" size="24" /> }}

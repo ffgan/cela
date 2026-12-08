@@ -1,25 +1,29 @@
 <!-- taxonomy header (mostly used in single template) just below the nav bar -->
 <header class="page-header">
-  <div class="breadcrumbs">
-      <a href="{{ config.base_url }}">{{ ui_home }}</a>&nbsp;»&nbsp;
-      <a href="{{ config.base_url }}/{{ taxonomy.name }}">
-        {%- if ui_zh and taxonomy.name == "tags" -%}
-        {{- ui_tags -}}
-        {%- elif ui_zh and taxonomy.name == "categories" -%}
-        {{- ui_categories -}}
-        {%- else -%}
-        {{- taxonomy_title -}}
-        {%- endif -%}
-        {% if config.extra.cela.show_taxonomies_tail %}
-        {% for tail in config.extra.cela.taxonomies_tail %}
-          {% if tail.name == taxonomy.name %}
-            {{- tail.emoji -}}
-          {% endif %}
-        {% endfor %}
-        {% endif %}
-      </a>&nbsp;»&nbsp;
-      <a href="{{ current_url }}">{{ term.name }}</a>
-  </div>
+  <nav class="breadcrumbs" aria-label="breadcrumb">
+      <ol>
+          <li><a href="{{ config.base_url }}">{{ ui_home }}</a></li>
+          <li>
+            <a href="{{ config.base_url }}/{{ taxonomy.name }}">
+              {%- if ui_zh and taxonomy.name == "tags" -%}
+              {{- ui_tags -}}
+              {%- elif ui_zh and taxonomy.name == "categories" -%}
+              {{- ui_categories -}}
+              {%- else -%}
+              {{- taxonomy_title -}}
+              {%- endif -%}
+              {% if config.extra.cela.show_taxonomies_tail %}
+              {% for tail in config.extra.cela.taxonomies_tail %}
+                {% if tail.name == taxonomy.name %}
+                  {{- tail.emoji -}}
+                {% endif %}
+              {% endfor %}
+              {% endif %}
+            </a>
+          </li>
+          <li><a href="{{ term.permalink | default(value=current_url) }}" aria-current="page">{{ term.name }}</a></li>
+      </ol>
+  </nav>
   <h1>{{ term.name | replace(from="_",to=" ") | title }}
     {% for feed_filename in config.feed_filenames %}
     <a href="{{ term.permalink ~ feed_filename }}" title="RSS" aria-label="RSS">
