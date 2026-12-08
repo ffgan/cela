@@ -108,7 +108,9 @@
     }
     const scrollToList = () => {
       const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      root.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+      const pageHeader = root.parentElement?.querySelector(":scope > .page-header");
+      const target = pageHeader instanceof HTMLElement ? pageHeader : root;
+      target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
     };
     previous.addEventListener("click", () => {
       if (currentPage <= 1) {
