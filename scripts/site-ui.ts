@@ -46,9 +46,79 @@ function initMenuScrollPersistence(): void {
   }
 
   menu.scrollLeft = Number(localStorage.getItem("menu-scroll-position") || 0);
-  menu.addEventListener("scroll", () => {
+  const persist = (): void => {
     localStorage.setItem("menu-scroll-position", String(menu.scrollLeft));
+  };
+  if ("onscrollend" in window) {
+    menu.addEventListener("scrollend", persist);
+    return;
+  }
+  menu.addEventListener("scroll", persist, { passive: true });
+}
+
+function initTocSpy(): void {
+  const toc = document.querySelector(".toc");
+  if (!(toc instanceof HTMLElement)) {
+    return;
+  }
+  const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>("a[href^='#']"));
+  const pairs = links.flatMap((link) => {
+    const id = decodeURIComponent(link.getAttribute("href")?.slice(1) ?? "");
+    const target = id ? document.getElementById(id) : null;
+    if (!target) {
+      return [];
+    }
+    if (!target.hasAttribute("tabindex")) {
+      target.tabIndex = -1;
+    }
+    return [{ link, target }];
   });
+  if (!pairs.length) {
+    return;
+  }
+
+  function setCurrent(active: HTMLAnchorElement | null): void {
+    for (const pair of pairs) {
+      if (pair.link === active) {
+        pair.link.setAttribute("aria-current", "location");
+      } else {
+        pair.link.removeAttribute("aria-current");
+      }
+    }
+  }
+
+  if (CSS.supports("scroll-target-group", "auto")) {
+    const sync = (): void => {
+      const current = toc.querySelector("a:target-current");
+      setCurrent(current instanceof HTMLAnchorElement ? current : null);
+    };
+    sync();
+    document.addEventListener("scrollend", sync);
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
+      if (!visible) {
+        return;
+      }
+      const match = pairs.find((pair) => pair.target === visible.target);
+      if (!match) {
+        return;
+      }
+      for (const pair of pairs) {
+        pair.link.classList.toggle("target-current", pair.link === match.link);
+      }
+      setCurrent(match.link);
+    },
+    { rootMargin: "-20% 0px -60% 0px", threshold: [0, 1] },
+  );
+  for (const pair of pairs) {
+    observer.observe(pair.target);
+  }
 }
 
 function initNavDrawer(): void {
@@ -314,10 +384,14 @@ function ancestor(node: Node, depth: number): Node | null {
   return current;
 }
 
-const copyIcon =
-  '<svg class="md-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" aria-hidden="true"><path d="M300-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h440q24 0 42 18t18 42v560q0 24-18 42t-42 18H300Zm0-60h440v-560H300v560ZM180-80q-24 0-42-18t-18-42v-590q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v590h470q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32Q662.75-80 650-80H180Zm120-180v-560 560Z"/></svg>';
-const copiedIcon =
-  '<svg class="md-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" aria-hidden="true"><path d="m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z"/></svg>';
+function iconFromTemplate(id: string): Node | null {
+  const template = document.getElementById(id);
+  if (!(template instanceof HTMLTemplateElement)) {
+    return null;
+  }
+  const icon = template.content.firstElementChild;
+  return icon ? icon.cloneNode(true) : null;
+}
 
 function markScrollableCode(): void {
   document.querySelectorAll<HTMLElement>(".post-content pre").forEach((pre) => {
@@ -359,20 +433,27 @@ function initCodeCopyButtons(): void {
     const copyButton = document.createElement("button");
     copyButton.classList.add("copy-code");
     copyButton.type = "button";
-    copyButton.innerHTML = copyIcon;
+    const initialIcon = iconFromTemplate("copy-icon");
+    if (initialIcon) {
+      copyButton.append(initialIcon);
+    }
     copyButton.title = labelCopy;
     copyButton.setAttribute("aria-label", labelCopy);
 
-    function showIcon(icon: string, label: string): void {
-      copyButton.innerHTML = icon;
+    function showIcon(templateId: string, label: string): void {
+      const icon = iconFromTemplate(templateId);
+      copyButton.replaceChildren();
+      if (icon instanceof Node) {
+        copyButton.append(icon);
+      }
       copyButton.title = label;
       copyButton.setAttribute("aria-label", label);
     }
 
     function copyingDone(): void {
-      showIcon(copiedIcon, labelCopied);
+      showIcon("copied-icon", labelCopied);
       window.setTimeout(() => {
-        showIcon(copyIcon, labelCopy);
+        showIcon("copy-icon", labelCopy);
       }, 2000);
     }
 
@@ -463,5 +544,6 @@ onReady(() => {
   initTopLink();
   initSystemScheme();
   initCodeCopyButtons();
+  initTocSpy();
   syncThemeColor();
 });

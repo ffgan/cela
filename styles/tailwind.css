@@ -13,6 +13,18 @@
 @source "../scripts/**/*.ts";
 @source "../static/js/**/*.js";
 
+@property --nav-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nav-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* Class-based dark mode (html/body.dark), matching theme-runtime + site-ui.js */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -302,15 +314,15 @@
     align-items: center;
     justify-content: center;
     height: 80%;
-    font-size: 160px;
+    font-size: 10rem;
     font-weight: 700;
   }
 
   .footer {
     @apply mx-auto max-w-main text-center text-muted;
     padding: calc((3.75rem - 1.5rem) / 2) 1.5rem;
-    font-size: 12px;
-    line-height: 24px;
+    font-size: 0.75rem;
+    line-height: 1.5rem;
   }
 
   .footer-social {
@@ -635,6 +647,38 @@
     gap: 0.25rem;
     padding-block: 0.25rem;
     margin: auto 1.5rem auto auto;
+    --nav-fade-size: 1.5rem;
+    scroll-padding-inline: var(--nav-fade-size);
+    --nav-fade-dir: right;
+    --nav-fade-start-pos: 0;
+    --nav-fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--nav-fade-dir), black, transparent) var(--nav-fade-start-pos) 0 /
+        var(--nav-fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--nav-fade-dir), transparent, black) var(--nav-fade-end-pos) 0 /
+        var(--nav-fade-end) 100% no-repeat no-clip;
+    animation: reveal-nav-fade-start linear both, hide-nav-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--nav-fade-size), calc(100% - var(--nav-fade-size)) 100%;
+  }
+
+  .md-nav-bar:dir(rtl) {
+    --nav-fade-dir: left;
+    --nav-fade-start-pos: 100%;
+    --nav-fade-end-pos: 0;
+  }
+
+  @keyframes reveal-nav-fade-start {
+    to {
+      --nav-fade-start: var(--nav-fade-size);
+    }
+  }
+
+  @keyframes hide-nav-fade-end {
+    from {
+      --nav-fade-end: var(--nav-fade-size);
+    }
   }
 
   .md-nav-item {
@@ -1187,7 +1231,7 @@
     inset-block-start: 10px;
     inset-inline-end: 0;
     block-size: 2.5rem;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   a.section-count span {
@@ -1212,7 +1256,7 @@
 
   .taxonomy-list-entry .taxonomy-desc {
     margin: 8px auto;
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   /* Low-emphasis M3 list item — hierarchy comes from type and spacing. */
@@ -1319,7 +1363,7 @@
   .entry-cover,
   .entry-isdraft {
     @apply text-muted;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .entry-cover {
@@ -1485,6 +1529,20 @@
     text-wrap: balance;
   }
 
+  @supports (text-box: trim-both cap alphabetic) {
+    .post-title,
+    .page-header h1,
+    .post-content h2,
+    .post-content h3,
+    .post-content h4,
+    .md-nav-item,
+    .md-text-button,
+    .md-filled-button,
+    .post-tags a {
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
   .post-content p,
   .post-content blockquote,
   .post-content li {
@@ -1591,7 +1649,7 @@
   }
 
   .post-content table th {
-    font-size: 14px;
+    font-size: 0.875rem;
     text-align: start;
   }
 
@@ -1692,6 +1750,11 @@
     border-radius: var(--shape-md);
   }
 
+  .post-content img:not([fetchpriority="high"]) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 45rem auto 12rem;
+  }
+
   .post-content img[src*="#center"] {
     margin: 1rem auto;
   }
@@ -1703,13 +1766,13 @@
   .post-content figure > figcaption {
     margin: 8px 0 16px;
     color: var(--text-main);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 700;
   }
 
   .post-content figure > figcaption > p {
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
   }
 
@@ -1742,6 +1805,33 @@
   .toc .inner {
     margin: 0 20px;
     padding: 10px 20px;
+    scroll-target-group: auto;
+  }
+
+  .toc a:is(:target-current, .target-current) {
+    color: var(--md-on-surface);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .toc details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+  }
+
+  .toc details:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toc details::details-content {
+      transition:
+        block-size var(--duration-medium) var(--motion-standard),
+        content-visibility var(--duration-medium) var(--motion-standard),
+        display var(--duration-medium) var(--motion-standard);
+      transition-behavior: allow-discrete;
+    }
   }
 
   .toc li ul {
@@ -1802,7 +1892,7 @@
     display: block;
     background: var(--md-surface-container-low);
     color: var(--md-on-surface-variant);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     letter-spacing: var(--type-tracking-label);
     line-height: 32px;
@@ -2060,10 +2150,68 @@
     color: var(--md-on-surface);
     text-align: start;
     box-shadow: var(--elevation-3);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: var(--motion-standard);
+    transition-behavior: allow-discrete;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #search-dialog {
+      transform: translateY(0.5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #search-dialog,
+    #search-dialog::backdrop {
+      transition-duration: 100ms;
+    }
+  }
+
+  :is(#search-dialog[open]):where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: none;
+
+      @starting-style {
+        transform: translateY(0.5rem);
+      }
+    }
   }
 
   #search-dialog::backdrop {
-    background: var(--overlay-backdrop);
+    background-color: transparent;
+    transition-property: background-color, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: var(--motion-standard);
+    transition-behavior: allow-discrete;
+  }
+
+  :is(#search-dialog[open]):where(:not([data-closing]))::backdrop {
+    background-color: var(--overlay-backdrop);
+
+    @starting-style {
+      background-color: transparent;
+    }
+  }
+
+  ::highlight(search-results) {
+    background-color: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    text-decoration: underline;
+  }
+
+  mark.search-hit {
+    background-color: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    text-decoration: underline;
   }
 
   .search-dialog-title {
@@ -2155,6 +2303,13 @@
     background: var(--md-primary);
     color: var(--md-on-primary);
     box-shadow: var(--elevation-0);
+  }
+
+  @supports (color: contrast-color(red)) {
+    .md-filled-button,
+    #search-dialog .md-filled-button {
+      color: contrast-color(var(--md-primary));
+    }
   }
 
   .md-filled-button:hover,

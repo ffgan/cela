@@ -300,19 +300,64 @@ html[data-scheme="dark"] {
 
 html {
   background-color: var(--theme-bg);
+  accent-color: var(--md-primary);
 }
 
 body {
   background-color: var(--theme-bg);
 }
 
+::selection {
+  background-color: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+@supports (color: contrast-color(red)) {
+  ::selection {
+    color: contrast-color(var(--md-primary));
+  }
+}
+
+/* A stronger static palette when the device accent path does not run. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-scheme="light"] {
+    --md-on-surface: #000000;
+    --md-on-surface-variant: #1a1b21;
+    --content-text: #000000;
+    --md-outline: #1a1b21;
+    --md-outline-variant: #44474e;
+  }
+
+  html.dark,
+  html[data-scheme="dark"] {
+    --md-on-surface: #ffffff;
+    --md-on-surface-variant: #f0f0f7;
+    --content-text: #ffffff;
+    --md-outline: #e2e2e9;
+    --md-outline-variant: #c4c6d0;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  html:not([data-scheme="light"]) {
+    --md-on-surface: #ffffff;
+    --md-on-surface-variant: #f0f0f7;
+    --content-text: #ffffff;
+    --md-outline: #e2e2e9;
+    --md-outline-variant: #c4c6d0;
+  }
+}
+
 /* Keep replaced media on the light color-scheme so document-level
-   color-scheme: dark does not change how <img> sources are fetched. */
+   color-scheme: dark does not change how <img> sources are fetched.
+   Repeat accent-color: a subtree color-scheme does not inherit it. */
 img,
 picture,
 video,
 iframe {
   color-scheme: light;
+  accent-color: var(--md-primary);
 }
 
 /* width/height attributes reserve the box; height:auto lets max-width shrink it. */

@@ -16,8 +16,10 @@ still matches the current baseline.
 ## Interaction Checks
 
 - Search overlay opens from the header and closes on outside click or `Escape`.
-- Search page loads the search index and renders result cards for a query.
-- Theme toggle switches between light and dark and persists that choice. With no saved choice, the scheme follows the device light/dark setting. A real device accent recolours the Material 3 palette.
+- Search page loads the search index and renders result cards for a query. Matching words in those cards are highlighted.
+- The table of contents marks the heading currently in view, and its disclosure animates open and closed when motion is allowed.
+- Theme toggle switches between light and dark and persists that choice. With no saved choice, the scheme follows the device light/dark setting. A real device accent recolours the Material 3 palette. Checkboxes and text selection use that primary. Forced colors stay with the system palette.
+- The first image in an article loads eagerly. Later images stay lazy, and a page that uses `img.ffgan.com` preconnects to that host.
 - Home page collapsible lists open and close without layout breakage.
 - Homepage and archive lists show the first page immediately, with no entrance fade before the list settles.
 - Code block copy buttons still appear and copy content.
@@ -28,6 +30,7 @@ still matches the current baseline.
 - Article pages show a thin reading progress bar that grows with scroll. It is absent when reduced motion is requested.
 - Breadcrumb trails are an ordered list. The current page is a link with `aria-current="page"`, and separators are not readable text.
 - In-page heading links clear the sticky header. Back to top still reaches the start of the page.
+- When the header navigation overflows, the clipped edge fades instead of cutting the last link off hard.
 
 ## Build Checks
 

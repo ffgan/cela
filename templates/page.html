@@ -29,7 +29,28 @@
 
   {% if page.content %}
   <div class="post-content{% if config.extra.enable_mathjax and page.extra.mathjax %} mathjax{% endif %}">
-      {{ page.content | safe }}
+      {% set img_parts = page.content | split(pat="<img") %}
+      {% set_global rendered = "" %}
+      {% for chunk in img_parts %}
+        {% if loop.first %}
+          {% set_global rendered = rendered ~ chunk %}
+        {% else %}
+          {% set piece = chunk | replace(from='loading="lazy"', to='') | replace(from="loading='lazy'", to='') %}
+          {% if loop.index == 2 %}
+            {% set open = '<img fetchpriority="high" decoding="sync"' %}
+          {% else %}
+            {% if "loading=" not in piece %}
+              {% set piece = ' loading="lazy"' ~ piece %}
+            {% endif %}
+            {% set open = '<img decoding="async"' %}
+          {% endif %}
+          {% if "://" in piece and "referrerpolicy=" not in piece %}
+            {% set open = open ~ ' referrerpolicy="no-referrer"' %}
+          {% endif %}
+          {% set_global rendered = rendered ~ open ~ piece %}
+        {% endif %}
+      {% endfor %}
+      {{ rendered | safe }}
   </div>
   {% endif %}
 

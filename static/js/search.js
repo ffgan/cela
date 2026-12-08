@@ -120,6 +120,91 @@
       timeoutId = window.setTimeout(func, wait);
     };
   }
+  function textNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let current = walker.nextNode();
+    while (current) {
+      if (current instanceof Text) {
+        nodes.push(current);
+      }
+      current = walker.nextNode();
+    }
+    return nodes;
+  }
+  function matchRanges(root, terms) {
+    const ranges = [];
+    for (const node of textNodes(root)) {
+      const text = node.data.toLowerCase();
+      for (const term of terms) {
+        let from = 0;
+        while (from < text.length) {
+          const at = text.indexOf(term, from);
+          if (at < 0) {
+            break;
+          }
+          const range = new Range();
+          range.setStart(node, at);
+          range.setEnd(node, at + term.length);
+          ranges.push(range);
+          from = at + term.length;
+        }
+      }
+    }
+    return ranges;
+  }
+  function clearSearchHighlight() {
+    CSS.highlights?.delete("search-results");
+  }
+  function highlightMatches(root, terms) {
+    if (!terms.length) {
+      clearSearchHighlight();
+      return;
+    }
+    if (CSS.highlights) {
+      const ranges = matchRanges(root, terms);
+      CSS.highlights.delete("search-results");
+      if (ranges.length) {
+        CSS.highlights.set("search-results", new Highlight(...ranges));
+      }
+      return;
+    }
+    for (const node of textNodes(root)) {
+      const text = node.data;
+      const lower = text.toLowerCase();
+      const marks = [];
+      for (const term of terms) {
+        let from = 0;
+        while (from < lower.length) {
+          const at = lower.indexOf(term, from);
+          if (at < 0) {
+            break;
+          }
+          marks.push({ at, term });
+          from = at + term.length;
+        }
+      }
+      if (!marks.length) {
+        continue;
+      }
+      marks.sort((left, right) => left.at - right.at);
+      const fragment = document.createDocumentFragment();
+      let last = 0;
+      for (const mark of marks) {
+        if (mark.at < last) {
+          continue;
+        }
+        fragment.append(text.slice(last, mark.at));
+        const hit = document.createElement("mark");
+        hit.className = "search-hit";
+        hit.textContent = text.slice(mark.at, mark.at + mark.term.length);
+        fragment.append(hit);
+        last = mark.at + mark.term.length;
+      }
+      fragment.append(text.slice(last));
+      node.replaceWith(fragment);
+    }
+  }
   function renderResult(doc, ref) {
     const href = resultHref(ref, window.location.href);
     if (!href) {
@@ -167,9 +252,12 @@
       }
       return indexPromise;
     }
+    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
     async function loadIndex() {
+      const urgent = initialQuery.length > 0;
+      const init = urgent ? void 0 : { priority: "low" };
       try {
-        const jsonResponse = await fetch(searchIndexJsonUrl ?? "");
+        const jsonResponse = await fetch(searchIndexJsonUrl ?? "", init);
         if (jsonResponse.ok && jsonResponse.headers.get("content-type")?.includes("application/json")) {
           const docs = docsFromIndex(await jsonResponse.json());
           if (docs.length) {
@@ -179,7 +267,7 @@
       } catch {
       }
       try {
-        const jsResponse = await fetch(searchIndexJsUrl ?? "");
+        const jsResponse = await fetch(searchIndexJsUrl ?? "", init);
         const text = await jsResponse.text();
         const prefix = "window.searchIndex = ";
         if (text.startsWith(prefix)) {
@@ -191,6 +279,7 @@
       return [];
     }
     function clearResults() {
+      clearSearchHighlight();
       resultsList?.replaceChildren();
       if (resultsList) {
         resultsList.style.display = "none";
@@ -229,6 +318,7 @@
       }
       resultsList.style.display = "block";
       resultsList.replaceChildren(...results);
+      highlightMatches(resultsList, terms);
     }
     const debounced = debounce(() => {
       const term = input.value.trim();
@@ -245,11 +335,10 @@
         resultsList.style.display = "none";
       }
     });
-    const initial = new URLSearchParams(window.location.search).get("q");
-    if (initial) {
-      input.value = initial;
+    if (initialQuery) {
+      input.value = initialQuery;
       currentTerm = "";
-      void performSearch(initial);
+      void performSearch(initialQuery);
     }
   }
   onReady(initSearch);

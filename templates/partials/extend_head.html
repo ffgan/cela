@@ -14,6 +14,9 @@
     display: none;
   }
 </style>
+{% if page and page.content and "img.ffgan.com" in page.content %}
+<link rel="preconnect" href="https://img.ffgan.com">
+{% endif %}
 {# Math: KaTeX (self-hosted). Front matter still uses enable_mathjax / mathjax for compat. #}
 {% if config.extra.enable_mathjax %}
   {% if page and page.extra.mathjax %}

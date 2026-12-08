@@ -45,7 +45,15 @@ function writeTokens(tokens: Record<string, string>): void {
   }
 }
 
+function forcedColors(): boolean {
+  return window.matchMedia("(forced-colors: active)").matches;
+}
+
 function apply(scheme: Scheme): boolean {
+  if (forcedColors()) {
+    clearDynamicProperties();
+    return false;
+  }
   const accent = readDeviceAccent();
   if (!accent) {
     clearDynamicProperties();
@@ -58,3 +66,10 @@ function apply(scheme: Scheme): boolean {
 const api: DynamicColorApi = { apply };
 (globalThis as typeof globalThis & { celaDynamic?: DynamicColorApi }).celaDynamic = api;
 api.apply(currentScheme());
+
+const forcedQuery = window.matchMedia("(forced-colors: active)");
+if (typeof forcedQuery.addEventListener === "function") {
+  forcedQuery.addEventListener("change", () => {
+    api.apply(currentScheme());
+  });
+}
