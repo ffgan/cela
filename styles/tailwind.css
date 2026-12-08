@@ -870,6 +870,9 @@
 
   .pagination {
     display: flex;
+    align-items: center;
+    /* The back-to-top button is fixed on the end edge and covers "下一页". */
+    padding-inline-end: calc(48px + 16px + 8px);
   }
 
   /* Low-emphasis text navigation keeps pagination secondary to content. */
